@@ -3,7 +3,7 @@
   'use strict';
   const { T, GROUPS, H } = window.TPL;
   const $app = document.getElementById('app');
-  const VERSION = '1.6.1';
+  const VERSION = '1.7.0';
 
   /* ---------- التخزين ---------- */
   const LS = {
@@ -333,7 +333,7 @@
     let h = `<div class="page${tp.tu === false ? ' notu' : ''}${tp.loose ? ' loose' : ''}" style="font-size:${fsOf(o, tp)}pt;${bold ? 'font-weight:700' : ''}">`;
     if (o.lh && lhs === 'small') h += `<div class="lhs"><div class="lhn">${esc(o.name)}</div><div>المحامي</div><div>${esc(o.title.replace(/^المحامي\s*/, ''))}</div></div>`;
     else if (o.lh && lhs === 'center') h += `<div class="lhc"><div class="lhn">${esc(o.name)}</div><div>المحامي</div><div>${esc(o.title.replace(/^المحامي\s*/, ''))}</div><div>${esc(lhAddr(o.addr))}</div>${o.phone ? `<div>ت / ${esc(o.phone)}</div>` : ''}</div>`;
-    else if (o.lh && lhs === 'full') h += `<table class="lh"><tr><td class="lht"><div class="lhn">${esc(o.name)}</div><div>${esc(o.title)}</div>${o.sub ? `<div>${esc(o.sub)}</div>` : ''}<div>${esc(lhAddr(o.addr))}</div>${o.phone ? `<div>ت / ${esc(o.phone)}</div>` : ''}</td><td class="lhl"><img src="${+o.logo === 2 ? 'logo2.png' : 'logo.png'}" alt=""></td></tr></table>`;
+    else if (o.lh && lhs === 'full') h += `<table class="lh"><tr><td class="lhe"></td><td class="lhl"><img src="${+o.logo === 2 ? 'logo2.png' : 'logo.png'}" alt=""></td><td class="lht"><div class="lhn">${esc(o.name)}</div><div>${esc(o.title)}</div>${o.sub ? `<div>${esc(o.sub)}</div>` : ''}<div>${esc(lhAddr(o.addr))}</div>${o.phone ? `<div>ت / ${esc(o.phone)}</div>` : ''}</td></tr></table>`;   // الترويسة على يسار الصفحة كما في أوراق المكتب
     let inner = '';
     bs.forEach(b => {
       const src = b.src ? ` data-src="${esc(b.src)}"` : '';
@@ -348,7 +348,7 @@
     });
     if (bs.side && o.side && dr) {
       const si = sideInfo(dr);
-      h += `<table class="sw"><tr><td class="sidec"><p class="c b">الموضوع</p><p class="c">${esc(si.subj)}</p><p>&nbsp;</p><p class="c">بناءً على طلب ${esc(si.role)} ${esc(si.own)}</p><p>&nbsp;</p><p class="c b">وكيل ${esc(si.role)}</p><p class="c b">المحامي</p></td><td class="mainc">${inner}</td></tr></table>`;
+      h += `<table class="sw"><tr><td class="mainc">${inner}</td><td class="sidec"><p class="c b">الموضوع</p><p class="c">${esc(si.subj)}</p><p>&nbsp;</p><p class="c">بناءً على طلب ${esc(si.role)} ${esc(si.own)}</p><p>&nbsp;</p><p class="c b">وكيل ${esc(si.role)}</p><p class="c b">المحامي</p></td></tr></table>`;   // العمود الجانبي على يسار الصفحة كما في أوراق المكتب
     } else h += inner;
     return h + '</div>';
   }
@@ -418,7 +418,7 @@
   }
   function saveWordDialog(dr) {
     const acts = [['dl', 'حفظ في التنزيلات (Downloads)', 'pri']];
-    if (navigator.share) acts.push(['other', 'حفظ في مكان آخر (Drive / الملفات / واتساب)', '']);
+    if (navigator.share && !noDocxShare()) acts.push(['other', 'حفظ في مكان آخر (Drive / الملفات / واتساب)', '']);
     askName(dr, 'حفظ ملف Word', acts, async (act, name) => {
       try {
         const b = readyDoc && readyDoc.id === dr.id ? readyDoc.b : await makeDocx(dr), fn = name + '.docx';
@@ -439,7 +439,7 @@
     bg.innerHTML = `<div class="sheet" role="dialog"><p class="q" style="font-size:23px;color:var(--ok)">✔ تم حفظ الملف</p>
       <div class="note"><div><b>الاسم:</b> ${esc(fn)}</div><div><b>المكان:</b> تطبيق «الملفات» ← التنزيلات (Downloads)</div></div>
       <div style="display:flex;flex-direction:column;gap:10px">
-      ${navigator.share ? '<button class="btn pri" data-act="share">مشاركة الملف الآن (واتساب / بريد / Drive)</button>' : ''}
+      ${navigator.share && !noDocxShare() ? '<button class="btn pri" data-act="share">مشاركة الملف الآن (واتساب / بريد / Drive)</button>' : '<div class="note" style="line-height:1.9">للإرسال على واتساب: اضغط <b>«فتح»</b> في شريط «تم التنزيل» أعلى الشاشة، ثم زر المشاركة في Word.</div>'}
       <button class="btn small" data-act="close">تم</button></div></div>`;
     document.body.appendChild(bg);
     bg.addEventListener('click', e => {
@@ -448,6 +448,18 @@
     });
   }
   let readyDoc = null;
+  const noDocxShare = () => LS.get('lw.noDocxShare', false);
+  function shareHelp(fn) {
+    document.querySelectorAll('.sheet-bg').forEach(e => e.remove());
+    const bg = document.createElement('div'); bg.className = 'sheet-bg';
+    bg.innerHTML = `<div class="sheet" role="dialog"><p class="q" style="font-size:23px;color:var(--ok)">✔ تم حفظ ملف Word</p>
+      <div class="note"><div><b>الاسم:</b> ${esc(fn)}</div></div>
+      <p class="q" style="font-size:20px">لإرساله على واتساب أو غيره:</p>
+      <div class="note" style="line-height:2">1- اضغط <b>«فتح» (Open)</b> في شريط «تم التنزيل» أعلى الشاشة.<br>2- سيفتح الملف في Word.<br>3- اضغط زر <b>المشاركة</b> في Word واختر واتساب.<br><span style="color:var(--muted);font-size:16px">أو: افتح تطبيق «الملفات» ← التنزيلات ← اضغط مطولاً على الملف ← مشاركة.</span></div>
+      <button class="btn pri" data-act="close">حسناً</button></div>`;
+    document.body.appendChild(bg);
+    bg.addEventListener('click', e => { if (e.target.closest('[data-act]') || e.target === bg) bg.remove(); });
+  }
   async function shareFile(b, fn, title, fallbackSheet) {
     const f = new File([b], fn, { type: b.type });
     try {
@@ -455,7 +467,11 @@
       else { saveBlob(b, fn); toast('المشاركة غير متاحة على هذا الجهاز — تم الحفظ في التنزيلات', 4000); }
     } catch (e) {
       if (e && e.name === 'AbortError') return;
-      if (e && e.name === 'NotAllowedError' && fallbackSheet) { saveBlob(b, fn, true); savedSheet(b, fn, title); return; }
+      if (e && e.name === 'NotAllowedError') {               // كروم على أندرويد لا يسمح بمشاركة ملفات Word من المواقع
+        LS.set('lw.noDocxShare', true);
+        document.querySelectorAll('.sheet-bg').forEach(x => x.remove());
+        saveBlob(b, fn, true); shareHelp(fn); return;
+      }
       err(e);
     }
   }
@@ -467,6 +483,7 @@
   }
   function shareDoc(dr) {
     const fn = fileName(dr) + '.docx';
+    if (noDocxShare()) { (readyDoc && readyDoc.id === dr.id ? Promise.resolve(readyDoc.b) : makeDocx(dr)).then(b => { saveBlob(b, fn, true); shareHelp(fn); }).catch(err); return; }
     if (readyDoc && readyDoc.id === dr.id) { shareFile(readyDoc.b, fn, dr.title, true); return; }   // فوري: يحافظ على إذن الضغطة
     toast('جاري تجهيز الملف…', 1500);
     makeDocx(dr).then(b => { readyDoc = { id: dr.id, b }; shareFile(b, fn, dr.title, true); }).catch(err);
@@ -480,7 +497,7 @@
   function makeDocx(dr) { return loadDocx().then(() => buildDocx(dr)); }
   async function buildDocx(dr) {
     const X = window.docx;
-    const { Document, Packer, Paragraph, TextRun, AlignmentType, Table, TableRow, TableCell, WidthType, BorderStyle, Footer, PageNumber, PageBreak } = X;
+    const { Document, Packer, Paragraph, TextRun, AlignmentType, Table, TableRow, TableCell, WidthType, BorderStyle, Footer, Header, PageNumber, PageBreak } = X;
     const FONT = 'Arial', o = office(), TP = T[dr.tpl], FS = fsOf(o, TP), LHS = TP.lh || 'full', BOLD = isBold(o, TP);
     const { ImageRun } = X;
     const run = (text, p = {}) => { const b = p.b != null ? !!p.b : BOLD; return new TextRun({ text, bold: b, boldComplexScript: b, size: (p.s || FS) * 2, sizeComplexScript: (p.s || FS) * 2, font: { ascii: FONT, hAnsi: FONT, cs: FONT, eastAsia: FONT }, rightToLeft: true, underline: p.u ? {} : undefined }); };
@@ -514,9 +531,9 @@
       body = [new Table({
         visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, borders,
         rows: [new TableRow({ children: [
+          new TableCell({ width: { size: 80, type: WidthType.PERCENTAGE }, borders: { top: NB, bottom: NB, left: NB, right: NB }, margins: { left: 160 }, children: kids.length ? kids : [para([run('')])] }),
           new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, borders: { top: NB, bottom: NB, right: NB, left: LINE }, margins: { left: 120 },
-            children: [sp('الموضوع', 1), sp(si.subj), sp(''), sp('بناءً على طلب ' + si.role + ' ' + si.own), sp(''), sp('وكيل ' + si.role, 1), sp('المحامي', 1)] }),
-          new TableCell({ width: { size: 80, type: WidthType.PERCENTAGE }, borders: { top: NB, bottom: NB, left: NB, right: NB }, margins: { right: 160 }, children: kids.length ? kids : [para([run('')])] })
+            children: [sp('الموضوع', 1), sp(si.subj), sp(''), sp('بناءً على طلب ' + si.role + ' ' + si.own), sp(''), sp('وكيل ' + si.role, 1), sp('المحامي', 1)] })
         ] })]
       })];
     }
@@ -528,6 +545,7 @@
       if (LHS === 'small') body = [new Table({ visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, borders, rows: [new TableRow({ children: [new TableCell({ borders, width: { size: 35, type: WidthType.PERCENTAGE }, children: rows }), new TableCell({ borders, width: { size: 65, type: WidthType.PERCENTAGE }, children: [para([run('')])] })] })] }), para([run('')], undefined, { after: 0 }), ...body];
       else body = [...rows, para([run('')], undefined, { after: 120 }), ...body];
     }
+    let headerKids = null;
     if (o.lh && LHS === 'full') {
       let logo = null;
       try { logo = await (await fetch(+o.logo === 2 ? 'logo2.png' : 'logo.png')).arrayBuffer(); } catch (e) { }
@@ -535,20 +553,22 @@
       const txt = [lp(o.name, FS + 6, 1), lp(o.title, FS - 2, 1)];
       if (o.sub) txt.push(lp(o.sub, FS - 2, 1));
       txt.push(lp(lhAddr(o.addr), FS - 2, 1)); if (o.phone) txt.push(lp('ت / ' + o.phone, FS - 2, 1));
-      const BOT = { style: BorderStyle.SINGLE, size: 18, color: '000000' };
-      body = [new Table({
-        visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, borders: { top: NB, left: NB, right: NB, insideHorizontal: NB, insideVertical: NB, bottom: BOT },
+      const cell = (w, kids) => new TableCell({ width: { size: w, type: WidthType.PERCENTAGE }, borders, children: kids });
+      headerKids = [new Table({                                  // في رأس الصفحة: يتكرر في كل صفحة كما في أوراق المكتب
+        visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, borders,
         rows: [new TableRow({ children: [
-          new TableCell({ width: { size: 60, type: WidthType.PERCENTAGE }, borders: { top: NB, left: NB, right: NB, bottom: BOT }, children: txt }),
-          new TableCell({ width: { size: 40, type: WidthType.PERCENTAGE }, borders: { top: NB, left: NB, right: NB, bottom: BOT }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: logo ? [new ImageRun({ type: 'png', data: logo, transformation: { width: 70, height: 70 } })] : [] })] })
+          cell(45, [para([run('')])]),
+          cell(17, [new Paragraph({ alignment: AlignmentType.CENTER, children: logo ? [new ImageRun({ type: 'png', data: logo, transformation: { width: 72, height: 67 } })] : [] })]),
+          cell(38, txt)
         ] })]
-      }), para([run('')], 'r', { after: 0 }), ...body];
+      })];
     }
     const doc = new Document({
       creator: o.name, title: dr.title,
       styles: { default: { document: { run: { font: FONT, size: FS * 2, sizeComplexScript: FS * 2, rightToLeft: true } } } },
       sections: [{
         properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1000, bottom: 1000, right: 1134, left: 1000 } } },
+        headers: headerKids ? { default: new Header({ children: headerKids }) } : undefined,
         footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], size: 22 })] })] }) },
         children: body
       }]
