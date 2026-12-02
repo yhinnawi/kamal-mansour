@@ -3,7 +3,7 @@
   'use strict';
   const { T, GROUPS, H } = window.TPL;
   const $app = document.getElementById('app');
-  const VERSION = '1.7.0';
+  const VERSION = '1.8.0';
 
   /* ---------- التخزين ---------- */
   const LS = {
@@ -333,7 +333,7 @@
     let h = `<div class="page${tp.tu === false ? ' notu' : ''}${tp.loose ? ' loose' : ''}" style="font-size:${fsOf(o, tp)}pt;${bold ? 'font-weight:700' : ''}">`;
     if (o.lh && lhs === 'small') h += `<div class="lhs"><div class="lhn">${esc(o.name)}</div><div>المحامي</div><div>${esc(o.title.replace(/^المحامي\s*/, ''))}</div></div>`;
     else if (o.lh && lhs === 'center') h += `<div class="lhc"><div class="lhn">${esc(o.name)}</div><div>المحامي</div><div>${esc(o.title.replace(/^المحامي\s*/, ''))}</div><div>${esc(lhAddr(o.addr))}</div>${o.phone ? `<div>ت / ${esc(o.phone)}</div>` : ''}</div>`;
-    else if (o.lh && lhs === 'full') h += `<table class="lh"><tr><td class="lhe"></td><td class="lhl"><img src="${+o.logo === 2 ? 'logo2.png' : 'logo.png'}" alt=""></td><td class="lht"><div class="lhn">${esc(o.name)}</div><div>${esc(o.title)}</div>${o.sub ? `<div>${esc(o.sub)}</div>` : ''}<div>${esc(lhAddr(o.addr))}</div>${o.phone ? `<div>ت / ${esc(o.phone)}</div>` : ''}</td></tr></table>`;   // الترويسة على يسار الصفحة كما في أوراق المكتب
+    else if (o.lh && lhs === 'full') h += `<table class="lh"><tr><td class="lhe">${o.name2 ? `<div class="lhn2">${esc(o.name2)}</div>${o.title2 ? `<div class="lht2">${esc(o.title2)}</div>` : ''}` : ''}</td><td class="lhl"><img src="${+o.logo === 2 ? 'logo2.png' : 'logo.png'}" alt=""></td><td class="lht"><div class="lhn">${esc(o.name)}</div><div>${esc(o.title)}</div>${o.sub ? `<div>${esc(o.sub)}</div>` : ''}<div>${esc(lhAddr(o.addr))}</div>${o.phone ? `<div>ت / ${esc(o.phone)}</div>` : ''}</td></tr></table>`;   // الترويسة على يسار الصفحة كما في أوراق المكتب
     let inner = '';
     bs.forEach(b => {
       const src = b.src ? ` data-src="${esc(b.src)}"` : '';
@@ -365,6 +365,7 @@
   /* ---------- المعاينة والتصدير ---------- */
   function fileName(dr) { const d = new Date(); return (dr.title || T[dr.tpl].name).replace(/[\\/:*?"<>|]/g, '').slice(0, 80) + ' - ' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function preview(id, push = true) {
+    try { const d0 = drafts()[id]; if (d0 && !d0.done) gcEvent('ورقة: ' + T[d0.tpl].name); } catch (e) { }
     go('preview', push);
     const dr = drafts()[id]; cur = cur && cur.draft.id === id ? cur : { draft: dr, key: dr.key }; cur.draft = dr;
     dr.done = true; saveDraft(dr);
@@ -557,7 +558,7 @@
       headerKids = [new Table({                                  // في رأس الصفحة: يتكرر في كل صفحة كما في أوراق المكتب
         visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, borders,
         rows: [new TableRow({ children: [
-          cell(45, [para([run('')])]),
+          cell(45, o.name2 ? [lp(o.name2, FS + 6, 1), ...(o.title2 ? [lp(o.title2, FS + 2, 1)] : [])] : [para([run('')])]),
           cell(17, [new Paragraph({ alignment: AlignmentType.CENTER, children: logo ? [new ImageRun({ type: 'png', data: logo, transformation: { width: 72, height: 67 } })] : [] })]),
           cell(38, txt)
         ] })]
@@ -586,6 +587,8 @@
       <p class="q" style="font-size:20px;margin-top:14px">الصفة</p><input class="f" id="s_title" value="${esc(o.title)}">
       <p class="q" style="font-size:20px;margin-top:14px">عنوان المكتب</p><p class="hint">يُكتب في رأس الورقة وداخل الورقة (بمكتبه الكائن …)</p><textarea class="f" id="s_addr" style="min-height:110px">${esc(o.addr)}</textarea>
       <p class="q" style="font-size:20px;margin-top:14px">رقم الهاتف (في رأس الورقة)</p><input class="f" id="s_phone" inputmode="tel" dir="ltr" style="text-align:right" value="${esc(o.phone || '')}">
+      <p class="q" style="font-size:20px;margin-top:14px">اسم محامٍ ثانٍ في رأس الورقة (اختياري)</p><p class="hint">يظهر أعلى يمين الورقة. اتركه فارغاً إن لم يوجد.</p><input class="f" id="s_name2" value="${esc(o.name2 || '')}" placeholder="مثال: نرمين كمال إبراهيم">
+      <p class="q" style="font-size:20px;margin-top:14px">صفته</p><input class="f" id="s_title2" value="${esc(o.title2 || '')}" placeholder="مثال: المحامية">
       <p class="q" style="font-size:20px;margin-top:14px">سطر إضافي تحت الاسم (اختياري)</p><input class="f" id="s_sub" value="${esc(o.sub || '')}" placeholder="مثال: للمحاماة والاستشارات الضريبية">
       <div class="sec">شكل الورقة</div>
       <div class="chips"><button class="chip ${o.lh ? 'on' : ''}" data-o="lh:1">إظهار رأس الورقة</button><button class="chip ${!o.lh ? 'on' : ''}" data-o="lh:0">بدون رأس</button></div>
@@ -605,7 +608,7 @@
       <p class="hint" style="margin-top:20px">الإصدار ${VERSION} – كل البيانات محفوظة على هذا الهاتف فقط.</p>`;
     screen('الإعدادات', html, `<button class="btn pri" id="save">حفظ</button><button class="btn small" id="back">رجوع</button>`);
     const gv = id => document.getElementById(id).value.trim();
-    const sv = () => { LS.set('lw.office', Object.assign(LS.get('lw.office', {}), { name: gv('s_name'), title: gv('s_title'), addr: gv('s_addr'), phone: gv('s_phone'), sub: gv('s_sub') })); };
+    const sv = () => { LS.set('lw.office', Object.assign(LS.get('lw.office', {}), { name: gv('s_name'), title: gv('s_title'), addr: gv('s_addr'), phone: gv('s_phone'), sub: gv('s_sub'), name2: gv('s_name2'), title2: gv('s_title2') })); };
     on('#save', 'click', () => { sv(); toast('تم الحفظ'); home(); });
     on('#back', 'click', () => history.back());
     on('[data-fs]', 'click', e => { LS.set('lw.prefs', Object.assign(prefs(), { fs: +e.currentTarget.dataset.fs })); applyPrefs(); sv(); settings(); });
@@ -623,6 +626,16 @@
   /* ---------- تشغيل ---------- */
   history.replaceState({ v: 'home' }, '');
   home(false);
+  /* عدّاد الاستخدام (GoatCounter): يحسب مرات فتح التطبيق ونوع الجهاز والدولة فقط — لا أسماء ولا بيانات أوراق */
+  const GC_CODE = 'kamal-mansour';
+  function gcEvent(path) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path, event: true }); } catch (e) { } }
+  if (GC_CODE && location.protocol === 'https:') {
+    const sc = document.createElement('script');
+    sc.async = true; sc.src = 'https://gc.zgo.at/count.js';
+    sc.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count');
+    document.head.appendChild(sc);
+  }
+
   /* تحديث تلقائي: عند وجود نسخة جديدة يُعاد تحميل التطبيق مرة واحدة وتظهر رسالة */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     let firstInstall = !navigator.serviceWorker.controller, reloaded = false;
